@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Language of Statistics: Study</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2233;--mu:#6b7287;--bd:#dde1ee;--ac:#4255ff;--ok:#1f9d63;--okb:#e0f6ea;--no:#d63c4a;--nob:#fde7e9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#1a1f33;--tx:#eef0f8;--mu:#9aa1ba;--bd:#2c3350;--ac:#7c8bff;--ok:#4cd694;--okb:#143427;--no:#ff7a86;--nob:#3a1a20;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#1a1f33;--tx:#eef0f8;--mu:#9aa1ba;--bd:#2c3350;--ac:#7c8bff;--ok:#4cd694;--okb:#143427;--no:#ff7a86;--nob:#3a1a20;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mu);margin:0 0 16px;font-size:14px}
+nav{display:flex;gap:8px;margin-bottom:20px}
+nav button{flex:1;padding:10px;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600;font-size:15px;cursor:pointer}
+nav button.on{border-color:var(--ac);color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:22px;margin-bottom:14px}
+.def{font-size:18px;margin:0 0 16px}
+.meta{color:var(--mu);font-size:14px;margin-bottom:8px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;padding:12px 14px;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:16px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--ac)}
+.opt.good{border-color:var(--ok);background:var(--okb)}
+.opt.bad{border-color:var(--no);background:var(--nob)}
+.btn{padding:11px 20px;border:0;background:var(--ac);color:#fff;border-radius:10px;font-weight:600;font-size:16px;cursor:pointer;margin-top:14px}
+.btn.alt{background:transparent;color:var(--ac);border:2px solid var(--ac)}
+input[type=text]{width:100%;padding:12px;border:2px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.fb{margin-top:12px;font-weight:600}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--no)}
+.big{font-size:40px;font-weight:700;margin:0}
+.q{padding:16px 0;border-bottom:1px solid var(--bd)}
+.q:last-child{border:0}
+label.r{display:block;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin-top:8px;cursor:pointer}
+.res.good{border-left:4px solid var(--ok);padding-left:12px}
+.res.bad{border-left:4px solid var(--no);padding-left:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Language of Statistics</h1>
+<p class="sub">38 terms from the Surveys and Experiments vocab sheets</p>
+<nav id="nav"><button data-m="quiz">Quiz</button><button data-m="learn">Learn</button><button data-m="test">Test</button></nav>
+<div id="app"></div>
+</main>
+<script>
+const T=[
+["Census","When the sample is the entire population, we call this a ____."],
+["Cluster Sampling","Entire groups, which are representative of the population, are chosen randomly for a survey."],
+["Convenience Sampling","A poor sampling method in which you choose subjects that are easy to find."],
+["Nonresponse Bias","Bias that can result when a significant number of participants do not return their surveys."],
+["Parameter","A data value (such as the mean) attributed to the population or used to model the population."],
+["Participant, Units, Subjects","The individual persons or objects in the population or sample."],
+["Population","Every person or object of interest in a study."],
+["Prospective Study","Pick a sample and follow them into the future, observing and collecting data about the sample."],
+["Representative Sample","A sample in which the statistics gathered mirror the population. The best way to get one is a design that incorporates randomness."],
+["Response Bias","Anything in a survey design that influences the response."],
+["Retrospective Study","Pick a sample and gather data about their past."],
+["Sampling Frame","The list of individuals representing the population from which a sample is chosen."],
+["Sampling Variability","The natural tendency of random samples to differ from each other."],
+["Simple Random Sample","A sample in which each group of n units has an equal chance of being selected."],
+["Statistic","A data value (such as the mean) calculated from the sample."],
+["Stratified Sampling","The population is subdivided and random samples are drawn from each group. Each group should represent a characteristic that may influence the response."],
+["Survey","Polls, questionnaires, and interviews of a sample of the population are examples of this."],
+["Systematic Sampling","Randomly pick a starting point on a list and select every 5th person thereafter."],
+["Undercoverage","When individuals from a subgroup of the population are not represented."],
+["Voluntary Response Bias","Bias from conducting a survey when you have no control over who responds, such as phone-in surveys."],
+["Blocking Variable","A variable used to group participants in an experiment before assigning treatments."],
+["Cause and Effect","The kind of relationship two variables have when one variable influences another."],
+["Completely Randomized Design","All experimental units have an equal chance of receiving any treatment. They are not grouped by any common variable."],
+["Confounded","When you can’t determine which variable is affecting the difference in outcomes, the variables are ____."],
+["Control","We must ____ aspects of the experiment that we believe will affect the response."],
+["Control Group","The participants assigned to a baseline treatment level (not necessarily no treatment), used for comparison."],
+["Double Blind","Neither those influencing the results nor those evaluating them know which treatment was applied to the participants."],
+["Experiment","Manipulating the environment and studying the effects on individuals or objects. The only way to prove a cause and effect relationship between variables."],
+["Experimental Unit","Generic term for the participants, subjects, or objects in an experiment."],
+["Explanatory Variable","This type of variable is also called the factor in an experiment."],
+["Factors","The variables that are manipulated in an experiment."],
+["Placebo","The control treatment used in medical experiments."],
+["Randomization","Evens out the effects of variables we cannot control or haven’t even thought of."],
+["Randomized Blocking Design","First divide participants into groups based on a variable you believe will affect the response, then randomly assign subjects from each group to treatments."],
+["Replication","You need many subjects to assess the variation in response and be confident results are not just due to chance or other variables."],
+["Single Blind","Either those influencing the results or those evaluating them don’t know which treatment was applied."],
+["Statistically Significant","An observed difference that is too large to be attributed to chance."],
+["Treatment","A combination of specific levels of the factors in an experiment, such as a new medication plus a high level of exercise."]
+];
+const app=document.getElementById('app'),N=T.length,ids=[...T.keys()];
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const ok=(i,v)=>{v=nm(v);return !!v&&(v===nm(T[i][0])||T[i][0].split(', ').some(p=>nm(p)===v))};
+const opts=i=>sh([i,...sh(ids.filter(k=>k!==i)).slice(0,3)]);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const optsHtml=o=>o.map(k=>`<button class="opt" data-k="${k}">${esc(T[k][0])}</button>`).join('');
+
+function go(m){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  ({quiz,learn,test})[m]();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.m));
+
+/* ---------- QUIZ: 10 quick multiple-choice questions ---------- */
+function quiz(){
+  const qs=sh(ids).slice(0,10);let n=0,sc=0;
+  const show=()=>{
+    if(n>=qs.length){app.innerHTML=`<div class="card"><p class="meta">Quiz complete</p><p class="big">${sc}/${qs.length}</p><p>${sc>=9?'Excellent work.':sc>=7?'Nice job. Review the misses in Learn.':'Keep practising in Learn mode.'}</p><button class="btn" data-a="again">New quiz</button></div>`;
+      app.querySelector('[data-a]').onclick=()=>go('quiz');return}
+    const i=qs[n];
+    app.innerHTML=`<div class="meta">Question ${n+1} of ${qs.length}</div><div class="bar"><i style="width:${n/qs.length*100}%"></i></div><div class="card"><p class="def">${esc(T[i][1])}</p><div class="opts">${optsHtml(opts(i))}</div><div id="fb"></div></div>`;
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const right=+b.dataset.k===i;if(right)sc++;
+      app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.k===i)o.classList.add('good')});
+      if(!right)b.classList.add('bad');
+      document.getElementById('fb').innerHTML=`<div class="fb ${right?'good':'bad'}">${right?'Correct!':'Not quite. The answer is '+esc(T[i][0])+'.'}</div><button class="btn" id="nx">${n+1<qs.length?'Next':'See score'}</button>`;
+      document.getElementById('nx').onclick=()=>{n++;show()};
+    });
+  };
+  show();
+}
+
+/* ---------- LEARN: master each term (multiple choice, then typed) ---------- */
+function learn(){
+  const st=ids.map(()=>0); // 0 new, 1 multiple choice passed, 2 mastered
+  let cur=null,last=null;
+  const next=()=>{
+    const left=ids.filter(i=>st[i]<2);
+    if(!left.length){app.innerHTML=`<div class="card"><p class="big">All ${N} terms mastered 🎉</p><p>Try the Test to check yourself.</p><button class="btn" id="r">Restart</button> <button class="btn alt" id="t">Take a test</button></div>`;
+      document.getElementById('r').onclick=()=>go('learn');document.getElementById('t').onclick=()=>go('test');return}
+    const pool=left.length>1?left.filter(i=>i!==last):left;
+    cur=sh(pool.filter(i=>st[i]===1).concat(pool))[0];draw();
+  };
+  const bar=()=>`<div class="meta">${st.filter(s=>s===2).length} of ${N} mastered</div><div class="bar"><i style="width:${st.reduce((a,b)=>a+b,0)/(2*N)*100}%"></i></div>`;
+  const done=(right,i)=>{
+    st[i]=right?st[i]+1:0;last=i;
+    document.getElementById('fb').innerHTML=`<div class="fb ${right?'good':'bad'}">${right?'Correct!':'The answer is '+esc(T[i][0])+'.'}</div><button class="btn" id="nx">Continue</button>`;
+    const nx=document.getElementById('nx');nx.onclick=next;nx.focus();
+  };
+  const draw=()=>{
+    const i=cur;
+    if(st[i]===0){
+      app.innerHTML=`${bar()}<div class="card"><p class="meta">Choose the matching term</p><p class="def">${esc(T[i][1])}</p><div class="opts">${optsHtml(opts(i))}</div><div id="fb"></div></div>`;
+      app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+        const right=+b.dataset.k===i;
+        app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.k===i)o.classList.add('good')});
+        if(!right)b.classList.add('bad');done(right,i);
+      });
+    }else{
+      app.innerHTML=`${bar()}<div class="card"><p class="meta">Type the term</p><p class="def">${esc(T[i][1])}</p><input type="text" id="ans" autocomplete="off" autocapitalize="off" placeholder="Your answer"><div id="fb"></div><button class="btn" id="sub">Check</button></div>`;
+      const inp=document.getElementById('ans'),sub=document.getElementById('sub');inp.focus();
+      const check=()=>{inp.disabled=true;sub.remove();done(ok(i,inp.value),i)};
+      sub.onclick=check;inp.onkeydown=e=>{if(e.key==='Enter')check()};
+    }
+  };
+  next();
+}
+
+/* ---------- TEST: 20 mixed questions, graded at the end ---------- */
+function test(){
+  const pick=sh(ids).slice(0,20);
+  const qs=pick.map((i,n)=>{
+    if(n<8)return{t:'mc',i,o:opts(i)};
+    if(n<14){const f=Math.random()<.5;return{t:'tf',i,j:f?sh(ids.filter(k=>k!==i))[0]:i,a:!f}}
+    return{t:'w',i};
+  });
+  const body=qs.map((q,n)=>{
+    let h=`<div class="q"><div class="meta">${n+1}. ${q.t==='mc'?'Multiple choice':q.t==='tf'?'True or false':'Written'}</div>`;
+    if(q.t==='mc')h+=`<p class="def">${esc(T[q.i][1])}</p>`+q.o.map(k=>`<label class="r"><input type="radio" name="q${n}" value="${k}"> ${esc(T[k][0])}</label>`).join('');
+    else if(q.t==='tf')h+=`<p class="def"><b>${esc(T[q.i][0])}</b>: ${esc(T[q.j][1])}</p><label class="r"><input type="radio" name="q${n}" value="T"> True</label><label class="r"><input type="radio" name="q${n}" value="F"> False</label>`;
+    else h+=`<p class="def">${esc(T[q.i][1])}</p><input type="text" id="w${n}" autocomplete="off" autocapitalize="off" placeholder="Type the term">`;
+    return h+'</div>';
+  }).join('');
+  app.innerHTML=`<div class="card">${body}<button class="btn" id="go">Submit test</button></div>`;
+  document.getElementById('go').onclick=()=>{
+    let sc=0;
+    const rows=qs.map((q,n)=>{
+      let right,mine,ans;
+      if(q.t==='w'){mine=document.getElementById('w'+n).value.trim();right=ok(q.i,mine);ans=T[q.i][0]}
+      else{const r=app.querySelector(`input[name=q${n}]:checked`);const v=r?r.value:'';
+        if(q.t==='mc'){right=+v===q.i&&v!=='';mine=v===''?'':T[+v][0];ans=T[q.i][0]}
+        else{right=v!==''&&(v==='T')===q.a;mine=v===''?'':v==='T'?'True':'False';ans=q.a?'True':'False'}}
+      if(right)sc++;
+      const label=q.t==='tf'?`<b>${esc(T[q.i][0])}</b>: ${esc(T[q.j][1])}`:esc(T[q.i][1]);
+      return `<div class="q res ${right?'good':'bad'}"><div class="meta">${n+1}. ${right?'Correct':'Incorrect'}</div><p style="margin:0 0 6px">${label}</p><div>Your answer: ${mine?esc(mine):'<i>blank</i>'}</div>${right?'':`<div>Correct answer: <b>${esc(ans)}</b></div>`}</div>`;
+    }).join('');
+    const pct=Math.round(sc/qs.length*100);
+    app.innerHTML=`<div class="card"><p class="meta">Test results</p><p class="big">${sc}/${qs.length} (${pct}%)</p><button class="btn" id="re">New test</button></div><div class="card">${rows}</div>`;
+    document.getElementById('re').onclick=()=>go('test');
+    window.scrollTo(0,0);
+  };
+}
+go('quiz');
+</script>
+</body>
+</html>
