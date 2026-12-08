@@ -465,9 +465,15 @@ function learn(){
 /* ---------- TEST: 20 mixed questions, graded at the end ---------- */
 function test(){
   const pick=sh(ids).slice(0,20);
+  const trueCount=2+Math.floor(Math.random()*3);
+  const trueOrFalse=sh(Array.from({length:6},(_,n)=>n<trueCount));
   const qs=pick.map((i,n)=>{
     if(n<8)return{t:'mc',i,o:opts(i)};
-    if(n<14){const f=Math.random()<.5;return{t:'tf',i,j:f?sh(ids.filter(k=>k!==i))[0]:i,a:!f}}
+    if(n<14){
+      const a=trueOrFalse[n-8];
+      const j=a?i:sh(ids.filter(k=>k!==i))[0];
+      return{t:'tf',i,j,a};
+    }
     return{t:'w',i};
   });
   const body=qs.map((q,n)=>{
