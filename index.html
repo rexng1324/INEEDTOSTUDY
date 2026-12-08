@@ -13,9 +13,16 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
 main[data-mode="blocks"]{
-  max-width:1240px;
+  max-width:1000px;
+  height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  display:flex;
+  flex-direction:column;
+  padding-block:8px;
   padding-inline:max(clamp(8px,2vw,28px),env(safe-area-inset-left)) max(clamp(8px,2vw,28px),env(safe-area-inset-right));
 }
+main[data-mode="blocks"] #app{flex:1;min-height:0}
+main[data-mode="blocks"] .sub{margin-bottom:8px}
+main[data-mode="blocks"] nav{margin-bottom:8px}
 h1{font-size:22px;margin:0 0 4px}
 .sub{color:var(--mu);margin:0 0 16px;font-size:14px}
 nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:20px}
@@ -50,15 +57,23 @@ label.r{display:block;padding:8px 10px;border:1px solid var(--bd);border-radius:
 .blocks-layout{
   display:grid;
   grid-template-columns:minmax(0,1fr);
-  gap:clamp(12px,2vw,28px);
+  grid-template-rows:auto minmax(120px,1fr);
+  height:100%;
+  gap:clamp(6px,1.4vw,16px);
   align-items:start;
 }
 @media (min-width:900px), (min-width:600px) and (orientation:landscape) and (max-height:480px){
-  .blocks-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  .blocks-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr)}
 }
-.blocks-layout .card{min-width:0;margin:0;padding:clamp(8px,2vw,24px)}
-.blocks-score{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-bottom:10px;font-size:clamp(16px,2vw,20px)}
-.blocks-board{width:100%;max-width:640px;margin-inline:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(2px,.6vw,6px);padding:clamp(4px,1vw,10px);background:var(--bg);border:1px solid var(--bd);border-radius:10px}
+.blocks-layout .card{min-width:0;margin:0;padding:clamp(8px,1.6vw,18px)}
+.blocks-score{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-bottom:10px;font-size:clamp(14px,1.7vw,17px)}
+.blocks-layout{--board-limit:clamp(215px,56vh,430px);--board-limit:clamp(215px,56svh,430px)}
+.blocks-board-card{
+  display:flex;flex-direction:column;align-self:stretch;justify-self:center;
+  width:min(100%,calc(var(--board-limit) + 38px));max-height:calc(var(--board-limit) + 76px);
+}
+.blocks-board-space{flex:1;min-height:0;container-type:size}
+.blocks-board{width:min(100%,100cqh,var(--board-limit));margin-inline:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(2px,.6vw,6px);padding:clamp(4px,1vw,10px);background:var(--bg);border:1px solid var(--bd);border-radius:10px}
 .blocks-cell,.piece-cell{aspect-ratio:1;border-radius:4px;background:var(--bd)}
 .blocks-cell{appearance:none;border:1px solid transparent;padding:0;min-width:0}
 .blocks-layout button{-webkit-tap-highlight-color:transparent}
@@ -71,31 +86,53 @@ label.r{display:block;padding:8px 10px;border:1px solid var(--bd);border-radius:
 .blocks-pointer-piece .piece-cell:not(.filled){visibility:hidden}
 .blocks-pointer-piece .piece-cell.filled{background:#e2a147;border:1px solid #a86817}
 .blocks-pointer-piece.invalid .piece-cell.filled{background:var(--no);border-color:var(--no)}
-.blocks-layout.placing .blocks-board-card{grid-column:1/-1;justify-self:center;width:min(100%,690px)}
-.blocks-placement-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.blocks-placement-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:8px}
 .blocks-placement-tools .btn{margin:0;min-height:44px;padding:8px 12px}
 .blocks-placement-tools .btn:disabled{opacity:.5;cursor:default}
 .blocks-placement-hint{margin:0 0 10px}
-.blocks-cell[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #a86817}
 .blocks-cell:not(:disabled){cursor:pointer;border-color:var(--mu)}
 .blocks-cell:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .blocks-cell.filled,.piece-cell.filled{background:#16786e;border-color:#128779}
 .blocks-cell.preview{background:#e2a147;border-color:#a86817}
 .blocks-piece{display:grid;gap:3px;width:max-content;margin:8px 0}
-.blocks-piece .piece-cell{width:clamp(23px,3vw,36px)}
-.blocks-layout h2{font-size:clamp(23px,3vw,34px);line-height:1.2;margin:0 0 10px}
-.blocks-layout .def{font-size:clamp(19px,2.5vw,26px);line-height:1.4}
+.blocks-piece .piece-cell{width:clamp(19px,2.7vw,28px)}
+.blocks-layout h2{font-size:clamp(21px,2.6vw,28px);line-height:1.2;margin:0 0 8px}
+.blocks-layout .def{font-size:clamp(17px,2.2vw,22px);line-height:1.4}
 .blocks-layout .opt{
-  min-height:52px;
-  padding:12px clamp(12px,2vw,20px);
+  min-height:44px;
+  padding:9px clamp(10px,1.8vw,16px);
   font:inherit;
-  font-size:clamp(17px,2vw,21px);
+  font-size:clamp(16px,1.8vw,19px);
   line-height:1.3;
   overflow-wrap:anywhere;
 }
 .blocks-layout [role="status"]:empty{display:none}
+.blocks-board-card > .meta{margin:4px 0 0}
+@media(max-height:720px){
+  main[data-mode="blocks"] .sub{display:none}
+  main[data-mode="blocks"] nav button{padding-block:6px}
+  .blocks-layout .card{padding:8px}
+  .blocks-layout h2{font-size:20px;margin-bottom:5px}
+  .blocks-layout .def{font-size:16px;line-height:1.25;margin-bottom:7px}
+  .blocks-layout .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .blocks-layout .opt{font-size:14px;padding:5px 7px}
+  .blocks-placement-tools{margin-bottom:4px}
+  .blocks-placement-hint,.blocks-score{margin-bottom:4px}
+  .blocks-layout .fb{margin:5px 0}
+  .blocks-layout #block-next{margin-top:4px;padding:6px 12px}
+}
 .blocks-layout [tabindex="-1"],.blocks-cell{scroll-margin-block:12px}
 @media(max-width:400px){nav button{font-size:12px}}
+@media(max-height:520px) and (max-width:599px){
+  main[data-mode="blocks"] h1{font-size:17px;margin:0}
+  .blocks-layout h2{font-size:17px}
+  .blocks-layout .def{font-size:14px}
+  .blocks-layout .opt{font-size:13px;min-height:36px}
+  .blocks-board-card .meta,.blocks-placement-hint{font-size:12px}
+  .blocks-piece{gap:2px;margin:0}
+  .blocks-piece .piece-cell{width:14px}
+  .blocks-layout .fb{font-size:14px;line-height:1.2}
+}
 </style>
 </head>
 <body>
@@ -585,7 +622,7 @@ function clearBlockLines(board){
 }
 function blocks(){
   const start=()=>{
-    blockGame={board:Array(blockSize**2).fill(false),queue:sh(ids),term:null,questionOptions:[],piece:null,anchor:null,
+    blockGame={board:Array(blockSize**2).fill(false),queue:sh(ids),term:null,questionOptions:[],piece:null,
       score:0,lines:0,missed:false,over:false,message:''};
     ask();
     draw('question');
@@ -604,9 +641,9 @@ function blocks(){
       const label=`Row ${Math.floor(index/blockSize)+1}, column ${index%blockSize+1}${filled?', filled':''}`;
       const available=placing&&blockFits(board,piece,index);
       return `<button type="button" class="blocks-cell${filled?' filled':''}" data-cell="${index}" aria-label="${label}"
-        ${available?'aria-pressed="false"':'disabled'}></button>`;
+        ${available?'':'disabled'}></button>`;
     }).join('');
-    let prompt,placementTools,pointerPiece;
+    let prompt,pointerPiece;
     if(over){
       prompt=`<h2 id="block-question" tabindex="-1">No room left</h2><p>This piece can’t fit in any direction.</p><button class="btn" id="block-restart">Play again</button>`;
     }else if(placing){
@@ -617,30 +654,29 @@ function blocks(){
         return `<span class="piece-cell${filled?' filled':''}"></span>`;
       }).join('');
       pointerPiece=`<div class="blocks-pointer-piece" style="grid-template-columns:repeat(${width},var(--cell-size))" aria-hidden="true" hidden>${preview}</div>`;
-      placementTools=`<h2 id="block-placement" tabindex="-1">Place your piece</h2>
+      prompt=`<h2 id="block-placement" tabindex="-1">Place your piece</h2>
+        <p class="def">${esc(T[term][1])}</p>
+        <p class="fb good">Correct! ${esc(T[term][0])}</p>
         <div class="blocks-placement-tools">
           <div class="blocks-piece" style="grid-template-columns:repeat(${width},1fr)" aria-hidden="true">${preview}</div>
           <button class="btn alt" id="block-rotate">Rotate</button>
-          <button class="btn" id="block-place" disabled>Place piece</button>
         </div>
         <p class="meta blocks-placement-hint" id="block-hint" role="status"></p>`;
     }else{
       prompt=`<h2 id="block-question" tabindex="-1">Earn a piece</h2><p class="def">${esc(T[term][1])}</p>
-        <div class="opts">${optsHtml(questionOptions)}</div>
-        ${missed?`<div class="fb bad" role="status">Answer: ${esc(T[term][0])}</div><button class="btn" id="block-next">Next question</button>`:''}`;
+        ${missed?`<div class="fb bad" role="status">Answer: ${esc(T[term][0])}</div><button class="btn" id="block-next">Next question</button>`:
+          `<div class="opts">${optsHtml(questionOptions)}</div>`}`;
     }
     app.innerHTML=`<div class="blocks-layout${placing?' placing':''}">
-      ${placing?'':`<section class="card" aria-label="Block challenge">${prompt}</section>`}
+      <section class="card" aria-label="Block challenge">${prompt}</section>
       <section class="card blocks-board-card" aria-label="Puzzle board">
         <div class="blocks-score"><strong>Score ${score}</strong><span>${lines} ${lines===1?'line':'lines'} cleared</span></div>
-        ${placementTools??''}
-        <div class="blocks-board" role="group" aria-label="7 by 7 placement board">${cells}</div>
+        <div class="blocks-board-space"><div class="blocks-board" role="group" aria-label="7 by 7 placement board">${cells}</div></div>
         ${pointerPiece??`<p class="meta" role="status">${message}</p>`}</section></div>`;
     if(over){
       app.querySelector('#block-restart').onclick=start;
     }else if(placing){
       const rotation=app.querySelector('#block-rotate');
-      const place=app.querySelector('#block-place');
       const hint=app.querySelector('#block-hint');
       const boardElement=app.querySelector('.blocks-board');
       const ghost=app.querySelector('.blocks-pointer-piece');
@@ -648,7 +684,6 @@ function blocks(){
       const available=allCells.filter(cell=>!cell.disabled);
       rotation.onclick=()=>{
         blockGame.piece=rotateBlock(piece);
-        if(blockGame.anchor!==null&&!blockFits(board,blockGame.piece,blockGame.anchor))blockGame.anchor=null;
         draw('rotate');
       };
       let highlighted;
@@ -659,18 +694,9 @@ function blocks(){
         if(index===null)return;
         for(const [row,col] of piece)allCells[index+row*blockSize+col].classList.add('preview');
       };
-      const showSelection=()=>{
-        const index=blockGame.anchor;
-        available.forEach(cell=>cell.setAttribute('aria-pressed',String(Number(cell.dataset.cell)===index)));
-        highlight(index);
-        place.disabled=index===null;
-        hint.textContent=index!==null?
-          `Selected row ${Math.floor(index/blockSize)+1}, column ${index%blockSize+1}. Choose Place piece or press Enter on that square.`:
-          available.length?'Choose an outlined square to preview the piece.':'Rotate the piece to find a spot.';
-      };
-      place.onclick=async()=>{
-        const index=blockGame.anchor;
-        if(index===null||!blockFits(board,piece,index))return;
+      hint.textContent=available.length?'Click or tap a spot to place.':'Rotate the piece to find a spot.';
+      const placePiece=async index=>{
+        if(!blockGame.piece||index===null||!blockFits(board,piece,index))return;
         const landed=piece.map(([row,col])=>index+row*blockSize+col);
         for(const cell of landed)board[cell]=true;
         const beforeClear=board.slice();
@@ -679,13 +705,11 @@ function blocks(){
         blockGame.score+=piece.length+10*cleared;
         blockGame.message=cleared?`+${10*cleared} for clearing ${cleared} ${cleared===1?'line':'lines'}.`:'Piece placed.';
         blockGame.piece=null;
-        blockGame.anchor=null;
         ask();
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-          place.disabled=true;
           rotation.disabled=true;
           boardElement.onpointermove=null;
-          boardElement.onpointerup=null;
+          boardElement.onclick=null;
           available.forEach(cell=>{cell.disabled=true});
           ghost.hidden=true;
           highlight(null);
@@ -736,32 +760,20 @@ function blocks(){
       };
       boardElement.onpointerleave=()=>{
         ghost.hidden=true;
-        highlight(blockGame.anchor);
+        highlight(null);
       };
-      boardElement.onpointerup=event=>{
-        if(event.pointerType!=='mouse'||event.button!==0)return;
-        const {index}=mouseTarget(event);
-        if(index===null)return;
-        blockGame.anchor=index;
-        showSelection();
+      boardElement.onclick=event=>{
+        if(event.pointerType==='mouse')placePiece(mouseTarget(event).index);
       };
       available.forEach(cell=>{
         const index=Number(cell.dataset.cell);
-        cell.onfocus=()=>{if(ghost.hidden&&blockGame.anchor===null)highlight(index)};
-        cell.onblur=()=>{if(ghost.hidden)highlight(blockGame.anchor)};
+        cell.onfocus=()=>{if(ghost.hidden)highlight(index)};
+        cell.onblur=()=>{if(ghost.hidden)highlight(null)};
         cell.onclick=event=>{
-          if(event.pointerType==='mouse')return;
-          if(event.detail===0&&blockGame.anchor===index){place.click();return}
-          blockGame.anchor=index;
-          showSelection();
+          if(event.pointerType!=='mouse')placePiece(index);
         };
       });
-      showSelection();
     }else if(missed){
-      app.querySelectorAll('.opt').forEach(option=>{
-        option.disabled=true;
-        if(Number(option.dataset.k)===term)option.classList.add('good');
-      });
       app.querySelector('#block-next').onclick=()=>{ask();draw('question')};
     }else{
       app.querySelectorAll('.opt').forEach(option=>option.onclick=()=>{
