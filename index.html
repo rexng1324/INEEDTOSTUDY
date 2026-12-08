@@ -276,15 +276,29 @@ function learn(){
     learn();
   };
   saveLearn();
-  if(!active||session.left<=0){
+  if(session&&!session.finished&&session.left<=0){
+    app.innerHTML=`<div class="card"><p class="big" id="learn-expired" tabindex="-1">Time’s up</p>
+      <p>Want to keep going? Your progress carries over.</p>
+      <button class="btn" id="extend-learn">Add 5 minutes</button>
+      <button class="btn alt" id="end-learn">Finish session</button></div>`;
+    app.querySelector('#extend-learn').onclick=()=>{
+      session.left=5*60;
+      session.paused=false;
+      learn();
+    };
+    app.querySelector('#end-learn').onclick=end;
+    app.querySelector('#learn-expired').focus();
+    return;
+  }
+  if(!active){
     const checks=Object.values(session?.checked??{});
-    const finished=session?.finished||session?.left<=0;
+    const finished=session?.finished;
     const summary=finished?
       `<p>${session.answered} practice answers${checks.length?` · ${checks.filter(Boolean).length} of ${checks.length} recalled in the final check`:''}</p>`:'';
     app.innerHTML=`<div class="study-tools"><span class="meta">${saveLabel()}</span><button id="reset-learn">Reset progress</button></div>
       <div class="card"><p class="big">${finished?'Session complete':session?.paused?'Session paused':'Start a study session'}</p>
       ${summary}
-      ${session?.paused?'<button class="btn" id="resume-learn">Resume session</button> <button class="btn alt" id="end-learn">End session</button>':
+      ${session?.paused&&!finished?'<button class="btn" id="resume-learn">Resume session</button> <button class="btn alt" id="end-learn">End session</button>':
         `<form id="learn-session"><label for="learn-minutes">Study time</label>
           <select id="learn-minutes">
             <option value="5">5 minutes</option>
@@ -296,7 +310,7 @@ function learn(){
           </select>
           <button class="btn">Start</button></form>`}</div>`;
     app.querySelector('#reset-learn').onclick=reset;
-    if(session?.paused){
+    if(session?.paused&&!finished){
       app.querySelector('#resume-learn').onclick=()=>{session.paused=false;learn()};
       app.querySelector('#end-learn').onclick=end;
     }else{
@@ -366,7 +380,12 @@ function learn(){
   };
   learnTimer=setInterval(()=>{
     updateLearnClock();
-    if(session.left<=0){end();return}
+    if(session.left<=0){
+      const input=app.querySelector('#ans');
+      if(input&&!input.disabled)session.draft={term,value:input.value};
+      learn();
+      return;
+    }
     app.querySelector('#learn-clock').textContent=clockText();
     const saveBucket=Math.ceil(session.left/5);
     if(lastSave!==saveBucket){saveLearn();lastSave=saveBucket}
@@ -391,6 +410,7 @@ function learn(){
       app.querySelector('#save-status').textContent=canSave?'Progress saved in this browser':'Browser storage unavailable';
       app.querySelector('#learn-stats').textContent=stats();
     };
+    delete session.draft;
     learnSave.attempts++;
     if(!session.final)session.answered++;
     record(correct);
@@ -416,6 +436,7 @@ function learn(){
   };
   if(written){
     const form=app.querySelector('#written'),input=form.querySelector('#ans');
+    if(session.draft?.term===term)input.value=session.draft.value;
     const submit=(correct,revealed)=>{
       form.querySelectorAll('input,button').forEach(control=>{control.disabled=true});
       finish(correct,revealed);
