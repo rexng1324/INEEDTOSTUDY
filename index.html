@@ -14,8 +14,8 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-appl
 main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:22px;margin:0 0 4px}
 .sub{color:var(--mu);margin:0 0 16px;font-size:14px}
-nav{display:flex;gap:8px;margin-bottom:20px}
-nav button{flex:1;padding:10px;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600;font-size:15px;cursor:pointer}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:20px}
+nav button{padding:10px 4px;border:2px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-weight:600;font-size:15px;cursor:pointer}
 nav button.on{border-color:var(--ac);color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:22px;margin-bottom:14px}
 .def{font-size:18px;margin:0 0 16px}
@@ -38,13 +38,18 @@ input[type=text]{width:100%;padding:12px;border:2px solid var(--bd);border-radiu
 label.r{display:block;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;margin-top:8px;cursor:pointer}
 .res.good{border-left:4px solid var(--ok);padding-left:12px}
 .res.bad{border-left:4px solid var(--no);padding-left:12px}
+.study-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.study-tools button{border:0;background:none;color:var(--ac);cursor:pointer;font:inherit;text-decoration:underline}
+.flashcard{display:grid;place-content:center;gap:12px;width:100%;min-height:220px;text-align:center;color:var(--tx);font:inherit;cursor:pointer}
+.flashcard strong{font-size:clamp(18px,4vw,26px)}
+.flash-controls{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 </head>
 <body>
 <main>
 <h1>Language of Statistics</h1>
 <p class="sub">38 terms from the Surveys and Experiments vocab sheets</p>
-<nav id="nav"><button data-m="quiz">Quiz</button><button data-m="learn">Learn</button><button data-m="test">Test</button></nav>
+<nav id="nav" aria-label="Study modes"><button data-m="cards">Flashcards</button><button data-m="quiz">Quiz</button><button data-m="learn">Learn</button><button data-m="test">Test</button></nav>
 <div id="app"></div>
 </main>
 <script>
@@ -90,15 +95,79 @@ const T=[
 ];
 const app=document.getElementById('app'),N=T.length,ids=[...T.keys()];
 const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const nm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
-const ok=(i,v)=>{v=nm(v);return !!v&&(v===nm(T[i][0])||T[i][0].split(', ').some(p=>nm(p)===v))};
+const aliases={
+  'Census':['complete enumeration','full population survey'],
+  'Cluster Sampling':['cluster sample','randomly selecting whole groups'],
+  'Convenience Sampling':['convenience sample','sampling whoever is easiest to reach'],
+  'Nonresponse Bias':['non response bias','bias from people not responding'],
+  'Participant, Units, Subjects':['study participants','individual','individuals'],
+  'Population':['entire population','whole population'],
+  'Representative Sample':['sample that reflects the population'],
+  'Sampling Frame':['list of potential participants','list of population members'],
+  'Simple Random Sample':['simple random sampling','srs'],
+  'Stratified Sampling':['stratified sample','stratified random sampling','random sampling within each group'],
+  'Systematic Sampling':['systematic sample','systematic random sampling','selecting every nth person'],
+  'Undercoverage':['under coverage','underrepresentation'],
+  'Voluntary Response Bias':['self selection bias','volunteer bias'],
+  'Blocking Variable':['blocking factor'],
+  'Cause and Effect':['causation','causal relationship','cause effect relationship'],
+  'Completely Randomized Design':['crd','fully randomized design','completely random design'],
+  'Confounded':['confounding','confounding variables'],
+  'Control Group':['comparison group','baseline group'],
+  'Double Blind':['double blinding','double masked'],
+  'Experimental Unit':['experiment unit'],
+  'Explanatory Variable':['predictor','predictor variable','independent variable'],
+  'Placebo':['dummy treatment','sham treatment','sugar pill'],
+  'Randomized Blocking Design':['randomized block design','randomized block experiment'],
+  'Replication':['repeating treatments across experimental units'],
+  'Single Blind':['single blinding','single masked'],
+  'Statistically Significant':['statistical significance','significant statistically']
+};
+function normalizeAnswer(value){
+  return value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'')
+    .replace(/^\s*(?:the answer is|this is(?: called)?|it is(?: called)?|i think (?:it is|it's))\s+/,'')
+    .replace(/\b(?:a|an|the|of|and|is|called)\b/g,' ')
+    .replace(/\b([a-z]{3,})s\b/g,'$1').replace(/[^a-z0-9]/g,'');
+}
+const answers=T.map(([term])=>[term,...term.split(', '),...(aliases[term]||[])].map(normalizeAnswer));
+
+function editDistance(left,right){
+  let previous=Array.from({length:right.length+1},(_,i)=>i),beforePrevious;
+  for(let row=1;row<=left.length;row++){
+    const current=[row];
+    for(let col=1;col<=right.length;col++){
+      current[col]=Math.min(previous[col]+1,current[col-1]+1,
+        previous[col-1]+Number(left[row-1]!==right[col-1]));
+      if(row>1&&col>1&&left[row-1]===right[col-2]&&left[row-2]===right[col-1]){
+        current[col]=Math.min(current[col],beforePrevious[col-2]+1);
+      }
+    }
+    beforePrevious=previous;
+    previous=current;
+  }
+  return previous[right.length];
+}
+function ok(index,value){
+  const answer=normalizeAnswer(value);
+  if(!answer)return false;
+  if(answers[index].includes(answer))return true;
+  if(answers.some(terms=>terms.includes(answer)))return false;
+  const withinTolerance=answers[index].some(term=>{
+    const allowed=term.length<5?0:term.length<13?1:term.length<25?2:3;
+    return Math.abs(answer.length-term.length)<=allowed&&editDistance(answer,term)<=allowed;
+  });
+  if(!withinTolerance)return false;
+  const distance=term=>Math.abs(answer.length-term.length)>3?Infinity:editDistance(answer,term);
+  const closest=Math.min(...answers[index].map(distance));
+  return !answers.some((terms,i)=>i!==index&&terms.some(term=>distance(term)<=closest));
+}
 const opts=i=>sh([i,...sh(ids.filter(k=>k!==i)).slice(0,3)]);
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const optsHtml=o=>o.map(k=>`<button class="opt" data-k="${k}">${esc(T[k][0])}</button>`).join('');
 
 function go(m){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
-  ({quiz,learn,test})[m]();
+  ({cards,quiz,learn,test})[m]();
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.m));
 
@@ -121,40 +190,125 @@ function quiz(){
   show();
 }
 
-/* ---------- LEARN: master each term (multiple choice, then typed) ---------- */
-function learn(){
-  const st=ids.map(()=>0); // 0 new, 1 multiple choice passed, 2 mastered
-  let cur=null,last=null;
-  const next=()=>{
-    const left=ids.filter(i=>st[i]<2);
-    if(!left.length){app.innerHTML=`<div class="card"><p class="big">All ${N} terms mastered 🎉</p><p>Try the Test to check yourself.</p><button class="btn" id="r">Restart</button> <button class="btn alt" id="t">Take a test</button></div>`;
-      document.getElementById('r').onclick=()=>go('learn');document.getElementById('t').onclick=()=>go('test');return}
-    const pool=left.length>1?left.filter(i=>i!==last):left;
-    cur=sh(pool.filter(i=>st[i]===1).concat(pool))[0];draw();
-  };
-  const bar=()=>`<div class="meta">${st.filter(s=>s===2).length} of ${N} mastered</div><div class="bar"><i style="width:${st.reduce((a,b)=>a+b,0)/(2*N)*100}%"></i></div>`;
-  const done=(right,i)=>{
-    st[i]=right?st[i]+1:0;last=i;
-    document.getElementById('fb').innerHTML=`<div class="fb ${right?'good':'bad'}">${right?'Correct!':'The answer is '+esc(T[i][0])+'.'}</div><button class="btn" id="nx">Continue</button>`;
-    const nx=document.getElementById('nx');nx.onclick=next;nx.focus();
-  };
+function cards(){
+  let order=ids,index=0,flipped=false;
+  app.innerHTML=`<button class="card flashcard" id="flip"><span class="meta" id="side"></span><strong id="card-text" aria-live="polite"></strong><span class="meta">Click to flip</span></button>
+    <div class="flash-controls"><button class="btn alt" id="prev">Previous</button><span class="meta" id="position"></span><button class="btn alt" id="forward">Next</button></div>
+    <button class="btn alt" id="shuffle">Shuffle</button>`;
   const draw=()=>{
-    const i=cur;
-    if(st[i]===0){
-      app.innerHTML=`${bar()}<div class="card"><p class="meta">Choose the matching term</p><p class="def">${esc(T[i][1])}</p><div class="opts">${optsHtml(opts(i))}</div><div id="fb"></div></div>`;
-      app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-        const right=+b.dataset.k===i;
-        app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(+o.dataset.k===i)o.classList.add('good')});
-        if(!right)b.classList.add('bad');done(right,i);
-      });
-    }else{
-      app.innerHTML=`${bar()}<div class="card"><p class="meta">Type the term</p><p class="def">${esc(T[i][1])}</p><input type="text" id="ans" autocomplete="off" autocapitalize="off" placeholder="Your answer"><div id="fb"></div><button class="btn" id="sub">Check</button></div>`;
-      const inp=document.getElementById('ans'),sub=document.getElementById('sub');inp.focus();
-      const check=()=>{inp.disabled=true;sub.remove();done(ok(i,inp.value),i)};
-      sub.onclick=check;inp.onkeydown=e=>{if(e.key==='Enter')check()};
-    }
+    app.querySelector('#side').textContent=flipped?'Definition':'Term';
+    app.querySelector('#card-text').textContent=T[order[index]][Number(flipped)];
+    app.querySelector('#position').textContent=`${index+1} of ${N}`;
   };
-  next();
+  const move=step=>{index=(index+step+N)%N;flipped=false;draw()};
+  app.querySelector('#flip').onclick=()=>{flipped=!flipped;draw()};
+  app.querySelector('#prev').onclick=()=>move(-1);
+  app.querySelector('#forward').onclick=()=>move(1);
+  app.querySelector('#shuffle').onclick=()=>{order=sh(ids);index=0;move(0)};
+  draw();
+}
+
+/* Learn saves stages by term so adding or reordering terms preserves progress. */
+const learnKey='ineedtostudy.learn.v1';
+let learnSave={stages:{},current:null,last:null,started:false};
+let canSave=true;
+try{
+  const saved=JSON.parse(localStorage.getItem(learnKey));
+  if(saved?.stages&&typeof saved.stages==='object')learnSave=saved;
+}catch{canSave=false}
+function saveLearn(){
+  try{localStorage.setItem(learnKey,JSON.stringify(learnSave))}
+  catch{canSave=false}
+}
+
+function learn(){
+  const stage=i=>[1,2].includes(learnSave.stages[T[i][0]])?learnSave.stages[T[i][0]]:0;
+  const reset=()=>{
+    if(!confirm('Reset all Learn progress in this browser?'))return;
+    learnSave={stages:{},current:null,last:null,started:true};
+    saveLearn();
+    learn();
+  };
+  const progress=()=>`<div class="study-tools"><span class="meta" id="save-status">${canSave?'Autosaves on this browser':'Browser storage unavailable'}</span><button id="reset-learn">Reset progress</button></div>
+    <div class="meta" id="mastered">${ids.filter(i=>stage(i)===2).length} of ${N} mastered</div>
+    <div class="bar"><i id="learn-progress" style="width:${ids.reduce((sum,i)=>sum+stage(i),0)/(2*N)*100}%"></i></div>`;
+  const choose=()=>{
+    const left=ids.filter(i=>stage(i)<2);
+    const pool=left.length>1?left.filter(i=>T[i][0]!==learnSave.last):left;
+    const written=pool.filter(i=>stage(i)===1);
+    return sh(written.length?written:pool)[0];
+  };
+  const done=(i,correct,typedAnswer='')=>{
+    const term=T[i][0],written=stage(i)===1;
+    const record=passed=>{
+      if(passed)learnSave.stages[term]=written?2:1;
+      learnSave.current=null;
+      learnSave.last=term;
+      saveLearn();
+      app.querySelector('#save-status').textContent=canSave?'Progress saved on this browser':'Browser storage unavailable';
+      app.querySelector('#mastered').textContent=`${ids.filter(k=>stage(k)===2).length} of ${N} mastered`;
+      app.querySelector('#learn-progress').style.width=`${ids.reduce((sum,k)=>sum+stage(k),0)/(2*N)*100}%`;
+    };
+    record(correct);
+    const feedback=app.querySelector('#fb');
+    feedback.innerHTML=`<div class="fb ${correct?'good':'bad'}" role="status">${correct?'Correct!':'The answer is '+esc(term)+'.'}</div>
+      <button class="btn" id="nx">Continue</button>
+      ${!correct&&typedAnswer?'<button class="btn alt" id="accept">I got it right</button>':''}`;
+    const next=feedback.querySelector('#nx');
+    next.onclick=learn;
+    next.focus();
+    const accept=feedback.querySelector('#accept');
+    if(accept)accept.onclick=()=>{
+      record(true);
+      const status=feedback.querySelector('.fb');
+      status.className='fb good';
+      status.textContent='Marked correct.';
+      accept.remove();
+      next.focus();
+    };
+  };
+  const saved=ids.find(i=>T[i][0]===learnSave.current&&stage(i)<2);
+  const index=saved??choose();
+  learnSave.started=true;
+  learnSave.current=index===undefined?null:T[index][0];
+  saveLearn();
+  if(index===undefined){
+    app.innerHTML=`${progress()}<div class="card"><p class="big">All ${N} terms mastered 🎉</p><button class="btn" id="t">Take a test</button></div>`;
+    app.querySelector('#reset-learn').onclick=reset;
+    app.querySelector('#t').onclick=()=>go('test');
+    return;
+  }
+  const written=stage(index)===1;
+  app.innerHTML=`${progress()}<div class="card"><p class="meta">${written?'Type the term':'Choose the matching term'}</p>
+    <p class="def">${esc(T[index][1])}</p>
+    ${written?'<form id="written"><input type="text" id="ans" aria-label="Your answer" autocomplete="off" placeholder="Your answer"><button type="submit" class="btn">Check</button> <button type="button" class="btn alt" id="skip-answer">Show answer</button></form>':`<div class="opts">${optsHtml(opts(index))}</div>`}
+    <div id="fb"></div></div>`;
+  app.querySelector('#reset-learn').onclick=reset;
+  if(written){
+    const form=app.querySelector('#written'),input=form.querySelector('#ans');
+    const submit=answer=>{
+      form.querySelectorAll('input,button').forEach(control=>{control.disabled=true});
+      done(index,ok(index,answer),answer);
+    };
+    form.onsubmit=event=>{
+      event.preventDefault();
+      const answer=input.value.trim();
+      if(answer)submit(answer);
+      else input.focus();
+    };
+    form.querySelector('#skip-answer').onclick=()=>submit('');
+    input.focus();
+  }else{
+    app.querySelectorAll('.opt').forEach(button=>button.onclick=()=>{
+      const correct=Number(button.dataset.k)===index;
+      app.querySelectorAll('.opt').forEach(option=>{
+        option.disabled=true;
+        if(Number(option.dataset.k)===index)option.classList.add('good');
+      });
+      if(!correct)button.classList.add('bad');
+      done(index,correct);
+    });
+  }
 }
 
 /* ---------- TEST: 20 mixed questions, graded at the end ---------- */
@@ -191,7 +345,7 @@ function test(){
     window.scrollTo(0,0);
   };
 }
-go('quiz');
+go(learnSave.started?'learn':'quiz');
 </script>
 </body>
 </html>
