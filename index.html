@@ -166,6 +166,8 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
 const optsHtml=o=>o.map(k=>`<button class="opt" data-k="${k}">${esc(T[k][0])}</button>`).join('');
 
 function go(m){
+  stopLearnClock();
+  if(learnSave.session&&!learnSave.session.finished)saveLearn();
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   ({cards,quiz,learn,test})[m]();
 }
@@ -208,52 +210,197 @@ function cards(){
   draw();
 }
 
-/* Learn saves stages by term so adding or reordering terms preserves progress. */
-const learnKey='ineedtostudy.learn.v1';
-let learnSave={stages:{},current:null,last:null,started:false};
+/* Learn measures spacing in completed questions and saves progress by term. */
+const learnKey='ineedtostudy.learn.v2';
+const mastery=3;
+let learnTimer;
+let updateLearnClock;
+function stopLearnClock(){
+  clearInterval(learnTimer);
+  if(updateLearnClock)updateLearnClock();
+  updateLearnClock=null;
+}
+const recallTarget=0.75;
+const recallProbability=(gap,halfLife)=>2**(-gap/halfLife);
+
+// Fit each term's log half-life from typed answers, using question gaps as time.
+function updateHalfLife(entry,gap,correct){
+  const halfLife=entry?.halfLife??12;
+  const predicted=recallProbability(gap,halfLife);
+  const slope=Math.LN2*gap/halfLife*predicted;
+  const residual=Number(correct)-predicted;
+  return Math.max(4,Math.min(60,halfLife*Math.exp(1.2*residual*slope)));
+}
+
+const emptyLearn=()=>({cards:{},current:null,last:null,attempts:0,started:false});
+let learnSave=emptyLearn();
 let canSave=true;
 try{
   const saved=JSON.parse(localStorage.getItem(learnKey));
-  if(saved?.stages&&typeof saved.stages==='object')learnSave=saved;
+  if(saved?.cards&&typeof saved.cards==='object'){
+    learnSave=saved;
+  }else{
+    const previous=JSON.parse(localStorage.getItem('ineedtostudy.learn.v1'));
+    learnSave.started=Boolean(previous?.started);
+    for(const [term] of T){
+      const oldStage=previous?.stages?.[term];
+      const oldCard=previous?.cards?.[term];
+      const step=oldStage===2?mastery:oldStage===1?1:oldCard?.step>0?2:0;
+      if(step)learnSave.cards[term]={step,after:0};
+    }
+    learnSave.current=T.some(([term])=>term===previous?.current)?previous.current:null;
+  }
 }catch{canSave=false}
 function saveLearn(){
-  try{localStorage.setItem(learnKey,JSON.stringify(learnSave))}
-  catch{canSave=false}
+  try{
+    localStorage.setItem(learnKey,JSON.stringify(learnSave));
+    canSave=true;
+  }catch{canSave=false}
 }
 
 function learn(){
-  const stage=i=>[1,2].includes(learnSave.stages[T[i][0]])?learnSave.stages[T[i][0]]:0;
+  stopLearnClock();
+  learnSave.started=true;
+  const session=learnSave.session;
+  const active=session&&!session.finished&&!session.paused;
+  const saveLabel=()=>canSave?'Autosaves in this browser':'Browser storage unavailable';
   const reset=()=>{
     if(!confirm('Reset all Learn progress in this browser?'))return;
-    learnSave={stages:{},current:null,last:null,started:true};
+    learnSave={...emptyLearn(),started:true};
     saveLearn();
     learn();
   };
-  const progress=()=>`<div class="study-tools"><span class="meta" id="save-status">${canSave?'Autosaves on this browser':'Browser storage unavailable'}</span><button id="reset-learn">Reset progress</button></div>
-    <div class="meta" id="mastered">${ids.filter(i=>stage(i)===2).length} of ${N} mastered</div>
-    <div class="bar"><i id="learn-progress" style="width:${ids.reduce((sum,i)=>sum+stage(i),0)/(2*N)*100}%"></i></div>`;
-  const choose=()=>{
-    const left=ids.filter(i=>stage(i)<2);
-    const pool=left.length>1?left.filter(i=>T[i][0]!==learnSave.last):left;
-    const written=pool.filter(i=>stage(i)===1);
-    return sh(written.length?written:pool)[0];
+  const end=()=>{
+    session.finished=true;
+    saveLearn();
+    learn();
   };
-  const done=(i,correct,typedAnswer='')=>{
-    const term=T[i][0],written=stage(i)===1;
+  saveLearn();
+  if(!active||session.left<=0){
+    const checks=Object.values(session?.checked??{});
+    const finished=session?.finished||session?.left<=0;
+    const summary=finished?
+      `<p>${session.answered} practice answers${checks.length?` · ${checks.filter(Boolean).length} of ${checks.length} recalled in the final check`:''}</p>`:'';
+    app.innerHTML=`<div class="study-tools"><span class="meta">${saveLabel()}</span><button id="reset-learn">Reset progress</button></div>
+      <div class="card"><p class="big">${finished?'Session complete':session?.paused?'Session paused':'Start a study session'}</p>
+      ${summary}
+      ${session?.paused?'<button class="btn" id="resume-learn">Resume session</button> <button class="btn alt" id="end-learn">End session</button>':
+        `<form id="learn-session"><label for="learn-minutes">Study time</label>
+          <select id="learn-minutes">
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="20">20 minutes</option>
+            <option value="30" selected>30 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60">60 minutes</option>
+          </select>
+          <button class="btn">Start</button></form>`}</div>`;
+    app.querySelector('#reset-learn').onclick=reset;
+    if(session?.paused){
+      app.querySelector('#resume-learn').onclick=()=>{session.paused=false;learn()};
+      app.querySelector('#end-learn').onclick=end;
+    }else{
+      app.querySelector('#learn-session').onsubmit=event=>{
+        event.preventDefault();
+        const seconds=Number(app.querySelector('#learn-minutes').value)*60;
+        learnSave.session={seconds,left:seconds,answered:0,checked:{},final:false};
+        learn();
+      };
+    }
+    return;
+  }
+
+  const card=i=>learnSave.cards[T[i][0]];
+  const stepOf=i=>card(i)?.step??0;
+  const stats=()=>{
+    const mastered=ids.filter(i=>stepOf(i)===mastery).length;
+    const familiar=ids.filter(i=>stepOf(i)>0&&stepOf(i)<mastery).length;
+    return `${mastered} of ${N} mastered · ${familiar} familiar`;
+  };
+  const remaining=ids.filter(i=>stepOf(i)<mastery);
+  // Reserve one fifth of the session for mixed typed recall.
+  const wasFinal=session.final;
+  session.final ||= session.left<=session.seconds*0.2||!remaining.length;
+  const candidates=session.final?
+    ids.filter(i=>card(i)&&!Object.hasOwn(session.checked,T[i][0])):remaining;
+  if(!candidates.length){end();return}
+  const saved=wasFinal===session.final?candidates.find(i=>T[i][0]===learnSave.current):undefined;
+  const pool=candidates.length>1?candidates.filter(i=>T[i][0]!==learnSave.last):candidates;
+  const reviews=pool.filter(i=>card(i)&&card(i).after<=learnSave.attempts);
+  const unseen=pool.filter(i=>!card(i));
+  const predicted=i=>{
+    const entry=card(i);
+    return recallProbability(learnSave.attempts-(entry.last??learnSave.attempts),entry.halfLife??12);
+  };
+  const weakest=items=>sh(items).sort((a,b)=>predicted(a)-predicted(b))[0];
+  // The final check favors weaker terms, with at most one check per term.
+  const index=saved??(session.final?weakest(pool):
+    weakest(reviews)??sh(unseen)[0]??sh(pool).sort((a,b)=>card(a).after-card(b).after)[0]);
+  learnSave.current=T[index][0];
+  saveLearn();
+
+  const clockText=()=>{
+    const seconds=Math.ceil(session.left);
+    const mins=Math.floor(seconds/60),secs=String(seconds%60).padStart(2,'0');
+    return `${mins}:${secs} left`;
+  };
+  const header=`<div class="study-tools"><span class="meta" id="save-status">${saveLabel()}</span><button id="reset-learn">Reset progress</button></div>
+    <div class="study-tools"><span id="learn-clock">${clockText()}</span><button id="pause-learn">Pause</button></div>
+    <div class="meta" id="learn-stats" aria-live="polite">${stats()}</div>`;
+
+  const term=T[index][0],step=stepOf(index);
+  const written=session.final||step>0;
+  const entry=card(index);
+  app.innerHTML=`${header}<div class="card"><p class="meta">${session.final?'Final recall check · Type the term':written?'Recall practice · Type the term':'Choose the matching term'}</p>
+    <p class="def">${esc(T[index][1])}</p>
+    ${written?'<form id="written"><input type="text" id="ans" aria-label="Your answer" autocomplete="off" placeholder="Your answer"><button type="submit" class="btn">Check</button> <button type="button" class="btn alt" id="skip-answer">Show answer</button></form>':`<div class="opts">${optsHtml(opts(index))}</div>`}
+    <div id="fb"></div></div>`;
+  app.querySelector('#reset-learn').onclick=reset;
+  app.querySelector('#pause-learn').onclick=()=>{session.paused=true;saveLearn();learn()};
+  let ticked=performance.now();
+  let lastSave=Math.ceil(session.left/5);
+  updateLearnClock=()=>{
+    const now=performance.now();
+    if(!document.hidden)session.left=Math.max(0,session.left-Math.min(1000,now-ticked)/1000);
+    ticked=now;
+  };
+  learnTimer=setInterval(()=>{
+    updateLearnClock();
+    if(session.left<=0){end();return}
+    app.querySelector('#learn-clock').textContent=clockText();
+    const saveBucket=Math.ceil(session.left/5);
+    if(lastSave!==saveBucket){saveLearn();lastSave=saveBucket}
+  },250);
+  const finish=(correct,revealed=false)=>{
+    const gap=Math.max(1,learnSave.attempts-(entry?.last??learnSave.attempts));
+    const jitter=Math.floor(Math.random()*3)-1;
     const record=passed=>{
-      if(passed)learnSave.stages[term]=written?2:1;
-      learnSave.current=null;
+      const halfLife=written?updateHalfLife(entry,gap,passed):entry?.halfLife??12;
+      const targetGap=Math.round(-halfLife*Math.log2(recallTarget))+jitter;
+      const delay=passed?Math.max(3,Math.min(24,targetGap)):2+Math.max(0,jitter);
+      learnSave.cards[term]={
+        step:passed?Math.min(mastery,step+1):Math.min(step,1),
+        after:learnSave.attempts+delay,
+        last:learnSave.attempts,
+        halfLife
+      };
+      if(session.final)session.checked[term]=passed;
       learnSave.last=term;
+      learnSave.current=null;
       saveLearn();
-      app.querySelector('#save-status').textContent=canSave?'Progress saved on this browser':'Browser storage unavailable';
-      app.querySelector('#mastered').textContent=`${ids.filter(k=>stage(k)===2).length} of ${N} mastered`;
-      app.querySelector('#learn-progress').style.width=`${ids.reduce((sum,k)=>sum+stage(k),0)/(2*N)*100}%`;
+      app.querySelector('#save-status').textContent=canSave?'Progress saved in this browser':'Browser storage unavailable';
+      app.querySelector('#learn-stats').textContent=stats();
     };
+    learnSave.attempts++;
+    if(!session.final)session.answered++;
     record(correct);
     const feedback=app.querySelector('#fb');
-    feedback.innerHTML=`<div class="fb ${correct?'good':'bad'}" role="status">${correct?'Correct!':'The answer is '+esc(term)+'.'}</div>
+    const feedbackClass=revealed?'':correct?'good':'bad';
+    const nextReview=session.final?'':step+1>=mastery?'Term mastered.':'This term will come back later.';
+    const message=correct?`Correct! ${nextReview}`:`Answer: ${esc(term)}.${session.final?'':' You’ll practice this term again soon.'}`;
+    feedback.innerHTML=`<div class="fb ${feedbackClass}" role="status">${message}</div>
       <button class="btn" id="nx">Continue</button>
-      ${!correct&&typedAnswer?'<button class="btn alt" id="accept">I got it right</button>':''}`;
+      ${written&&!correct&&!revealed?'<button class="btn alt" id="accept">I got it right</button>':''}`;
     const next=feedback.querySelector('#nx');
     next.onclick=learn;
     next.focus();
@@ -262,41 +409,24 @@ function learn(){
       record(true);
       const status=feedback.querySelector('.fb');
       status.className='fb good';
-      status.textContent='Marked correct.';
+      status.textContent=`Marked correct. ${nextReview}`;
       accept.remove();
       next.focus();
     };
   };
-  const saved=ids.find(i=>T[i][0]===learnSave.current&&stage(i)<2);
-  const index=saved??choose();
-  learnSave.started=true;
-  learnSave.current=index===undefined?null:T[index][0];
-  saveLearn();
-  if(index===undefined){
-    app.innerHTML=`${progress()}<div class="card"><p class="big">All ${N} terms mastered 🎉</p><button class="btn" id="t">Take a test</button></div>`;
-    app.querySelector('#reset-learn').onclick=reset;
-    app.querySelector('#t').onclick=()=>go('test');
-    return;
-  }
-  const written=stage(index)===1;
-  app.innerHTML=`${progress()}<div class="card"><p class="meta">${written?'Type the term':'Choose the matching term'}</p>
-    <p class="def">${esc(T[index][1])}</p>
-    ${written?'<form id="written"><input type="text" id="ans" aria-label="Your answer" autocomplete="off" placeholder="Your answer"><button type="submit" class="btn">Check</button> <button type="button" class="btn alt" id="skip-answer">Show answer</button></form>':`<div class="opts">${optsHtml(opts(index))}</div>`}
-    <div id="fb"></div></div>`;
-  app.querySelector('#reset-learn').onclick=reset;
   if(written){
     const form=app.querySelector('#written'),input=form.querySelector('#ans');
-    const submit=answer=>{
+    const submit=(correct,revealed)=>{
       form.querySelectorAll('input,button').forEach(control=>{control.disabled=true});
-      done(index,ok(index,answer),answer);
+      finish(correct,revealed);
     };
     form.onsubmit=event=>{
       event.preventDefault();
       const answer=input.value.trim();
-      if(answer)submit(answer);
+      if(answer)submit(ok(index,answer),false);
       else input.focus();
     };
-    form.querySelector('#skip-answer').onclick=()=>submit('');
+    form.querySelector('#skip-answer').onclick=()=>submit(false,true);
     input.focus();
   }else{
     app.querySelectorAll('.opt').forEach(button=>button.onclick=()=>{
@@ -306,7 +436,7 @@ function learn(){
         if(Number(option.dataset.k)===index)option.classList.add('good');
       });
       if(!correct)button.classList.add('bad');
-      done(index,correct);
+      finish(correct);
     });
   }
 }
