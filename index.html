@@ -286,7 +286,7 @@ function quiz(){
 function cards(){
   let order=ids,index=0,flipped=false;
   app.innerHTML=`<button class="card flashcard" id="flip"><span class="meta" id="side"></span><strong id="card-text" aria-live="polite"></strong><span class="meta">Click to flip</span></button>
-    <div class="flash-controls"><button class="btn alt" id="prev">Previous</button><span class="meta" id="position"></span><button class="btn alt" id="forward">Next</button></div>
+    <div class="flash-controls"><button class="btn alt" id="prev" aria-keyshortcuts="ArrowLeft">Previous</button><span class="meta" id="position"></span><button class="btn alt" id="forward" aria-keyshortcuts="ArrowRight">Next</button></div>
     <button class="btn alt" id="shuffle">Shuffle</button>`;
   const draw=()=>{
     app.querySelector('#side').textContent=flipped?'Definition':'Term';
@@ -300,6 +300,15 @@ function cards(){
   app.querySelector('#shuffle').onclick=()=>{order=sh(ids);index=0;move(0)};
   draw();
 }
+
+document.addEventListener('keydown',event=>{
+  if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+  if(app.closest('main').dataset.mode!=='cards')return;
+  const target=event.key==='ArrowLeft'?'#prev':event.key==='ArrowRight'?'#forward':null;
+  if(!target)return;
+  event.preventDefault();
+  app.querySelector(target).click();
+});
 
 /* Learn measures spacing in completed questions and saves progress by term. */
 const learnKey='ineedtostudy.learn.v2';
