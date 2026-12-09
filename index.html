@@ -562,15 +562,29 @@ function learn(){
   }
 }
 
-/* ---------- TEST: 20 mixed questions, graded at the end ---------- */
+/* ---------- TEST: mixed questions, graded at the end ---------- */
 function test(){
-  const pick=sh(ids).slice(0,20);
-  const trueCount=2+Math.floor(Math.random()*3);
-  const trueOrFalse=sh(Array.from({length:6},(_,n)=>n<trueCount));
+  app.innerHTML=`<div class="card">
+    <h2>Choose a test</h2>
+    <div class="opts">
+      <button class="opt" id="quick-test">Quick test · 20 questions</button>
+      <button class="opt" id="complete-test">Complete test · All ${N} terms</button>
+    </div>
+  </div>`;
+  app.querySelector('#quick-test').onclick=()=>runTest(20);
+  app.querySelector('#complete-test').onclick=()=>runTest(N);
+}
+
+function runTest(size){
+  const pick=sh(ids).slice(0,size);
+  const multipleChoiceCount=Math.round(pick.length*0.4);
+  const trueOrFalseCount=Math.round(pick.length*0.3);
+  const trueCount=Math.floor(trueOrFalseCount/2)+Math.floor(Math.random()*3)-1;
+  const trueOrFalse=sh(Array.from({length:trueOrFalseCount},(_,n)=>n<trueCount));
   const qs=pick.map((i,n)=>{
-    if(n<8)return{t:'mc',i,o:opts(i)};
-    if(n<14){
-      const a=trueOrFalse[n-8];
+    if(n<multipleChoiceCount)return{t:'mc',i,o:opts(i)};
+    if(n<multipleChoiceCount+trueOrFalseCount){
+      const a=trueOrFalse[n-multipleChoiceCount];
       const j=a?i:sh(ids.filter(k=>k!==i))[0];
       return{t:'tf',i,j,a};
     }
@@ -583,7 +597,9 @@ function test(){
     else h+=`<p class="def">${esc(T[q.i][1])}</p><input type="text" id="w${n}" autocomplete="off" autocapitalize="off" placeholder="Type the term">`;
     return h+'</div>';
   }).join('');
-  app.innerHTML=`<div class="card">${body}<button class="btn" id="go">Submit test</button></div>`;
+  app.innerHTML=`<div class="card"><h2 id="test-heading" tabindex="-1">${size===N?'Complete test':'Quick test'} · ${qs.length} questions</h2>
+    ${body}<button class="btn" id="go">Submit test</button></div>`;
+  app.querySelector('#test-heading').focus();
   document.getElementById('go').onclick=()=>{
     let sc=0;
     const rows=qs.map((q,n)=>{
